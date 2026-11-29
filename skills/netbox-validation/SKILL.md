@@ -147,6 +147,8 @@ score = passed / (passed + failed + error) x 100
 
 Skipped checks excluded; warnings count as passed. Scores are per (device, policy, run) and tracked over time.
 
+**Compliant is a separate, binary measure.** A device is *compliant* when it has no open finding at or above the plugin's `compliance_severity_threshold` (`high` by default, so one critical or high finding makes it non-compliant whatever its score). `GET /compliance/summary/` reports `devices_compliant`, `devices_noncompliant` and `compliance_threshold`; `GET /compliance/devices/` lists every device with `compliant`, `open_findings` (at or above the threshold), `failing_checks`, `score` and `has_config`. Lead with the compliant count when asked "how are we doing"; use the score for direction over time and for change request gating.
+
 ---
 
 ## Quick Reference — Common Workflows
@@ -199,7 +201,10 @@ curl "$NETBOX_URL/api/plugins/validation/checks/config_each_block/" -H "Authoriz
 ```bash
 curl "$NETBOX_URL/api/plugins/validation/compliance/" -H "Authorization: Bearer $NETBOX_TOKEN"                                  # fleet-wide latest
 curl "$NETBOX_URL/api/plugins/validation/compliance/?device_id=10&ordering=-measured_at" -H "Authorization: Bearer $NETBOX_TOKEN"
+curl "$NETBOX_URL/api/plugins/validation/compliance/summary/" -H "Authorization: Bearer $NETBOX_TOKEN"                         # devices_compliant at the threshold
+curl "$NETBOX_URL/api/plugins/validation/compliance/devices/?compliant=false&ordering=score&limit=50" -H "Authorization: Bearer $NETBOX_TOKEN"
 curl "$NETBOX_URL/api/plugins/validation/findings/?latest=true&status=open&severity=critical" -H "Authorization: Bearer $NETBOX_TOKEN"
+curl "$NETBOX_URL/api/plugins/validation/findings/?latest=true&status=open&plane=management&site_id=4" -H "Authorization: Bearer $NETBOX_TOKEN"
 curl -X PATCH "$NETBOX_URL/api/plugins/validation/findings/42/" -H "Authorization: Bearer $NETBOX_TOKEN" -H "Content-Type: application/json" -d '{"status": "acknowledged"}'
 ```
 
@@ -307,7 +312,7 @@ Target fields AND-combine with the policy scope. They can only narrow, never wid
 
 ### Score Dimensions
 
-Compliance scores can be queried by **device** (across policies), **policy** (across devices), and **time** (7d/30d/90d trend via the compliance dashboard).
+Compliance scores can be queried by **device** (across policies), **policy** (across devices), and **time** (7d/30d/90d trend via the compliance dashboard). Every fleet analytics endpoint (`summary`, `trend`, `breakdown`, `distribution`, `worst-performers`, `devices`, `config-coverage`, `posture`, `findings/matrix`) takes the same scope: `site_id`, `role_id`, `platform_id`, `tenant_id`. `breakdown` groups by `site|role|platform|tenant|policy`, worst first, with `devices_passing` / `devices_failing` against `?target=` (80 by default).
 
 ### Finding Aggregation
 
@@ -371,8 +376,8 @@ The NetBox Labs Platform MCP Server provides 11 validation tools:
 | Tool | Purpose |
 |------|---------|
 | `run_validation` | Create + execute a run for a policy, optionally targeting a branch or devices |
-| `get_compliance_analytics` | Compliance scores, trends, score-by-dimension |
-| `get_findings_analytics` | Findings filtered by severity, status, category, policy |
+| `get_compliance_analytics` | Views `summary` (devices compliant at the threshold), `trend`, `breakdown` (incl. tenant), `distribution`, `worst_performers`, `devices` (per-device list with filters, ordering, paging), `config_coverage`, `posture`; scope by site, role, platform, tenant |
+| `get_findings_analytics` | Finding counts (`summary`) and the category × severity `matrix` with devices per cell; filter by scope, `plane`, `framework`, `parity` |
 | `import_validation_policy` | Import policy from YAML |
 | `clone_validation_policy` | Clone policy with all rules and scoping |
 | `prune_validation_runs` | Bulk-delete old completed runs (dry-run unless confirmed) |
@@ -440,17 +445,19 @@ Validation provides the automated safety net ensuring agents operate within the 
 | `/runs/{id}/coverage/` | GET | Config source provenance, families, missing devices and per-device coverage |
 | `/runs/{id}/matrix/?engine=` | GET | Compact device × check status matrix (`checks`, `devices[].cells`, `fleet`) |
 | `/runs/validate-device/` | POST | Run all matching policies for a device |
-| `/results/` | GET | Results (filter by run, device, status, check_name, rule_name, device_name) |
-| `/findings/` | GET, POST | Findings (filter by run, severity, status, category, site, role, `latest`) |
+| `/results/` | GET | Results (filter by run, device, status, check_name, rule_name, device_name, `site_id`, `role_id`, `platform_id`, `tenant_id`, `plane`, `framework`, `parity`) |
+| `/findings/` | GET, POST | Findings (filter by run, severity, status, category, site, role, platform, tenant, `plane`, `framework`, `parity`, `latest`) |
 | `/findings/{id}/` | GET, PUT, PATCH | Update finding status |
 | `/findings/summary/` | GET | Finding counts by status, severity, category (respects filters) |
+| `/findings/matrix/` | GET | Category × severity cells for open findings from the current runs, each with `count` and distinct `devices` (scope filters) |
 | `/findings/bulk-update-status/` | POST | `{"ids": [...], "status": "..."}` — bulk status change |
 | `/compliance/` | GET | Compliance scores (filter by device, policy) |
-| `/compliance/summary/` | GET | Fleet composite over active policies, open findings from each policy's current run, `policies_below_target` (`?target=80`) |
+| `/compliance/summary/` | GET | Fleet composite over active policies, `devices_compliant` / `devices_noncompliant` at `compliance_threshold`, open findings from each policy's current run, `policies_below_target` (`?target=80`) |
 | `/compliance/trend/?days=N` | GET | Fleet composite per day (each device's latest score per policy carried forward) |
-| `/compliance/breakdown/?group_by=site\|role\|platform\|policy` | GET | Scores grouped by dimension (deleted policies keep their history under the snapshotted name) |
-| `/compliance/config-coverage/` | GET | Devices with an intended configuration, missing devices and reasons, families, sources |
-| `/compliance/posture/` | GET | Pass rate by hardening plane and by framework (CIS, STIG, NSA, PCI DSS, NIST 800-53) plus source-of-truth drift |
+| `/compliance/breakdown/?group_by=site\|role\|platform\|tenant\|policy` | GET | Groups worst first with `avg_score`, `device_count`, `devices_passing` / `devices_failing` against the target (deleted policies keep their history under the snapshotted name) |
+| `/compliance/devices/` | GET | Per-device compliance list: `score`, `failing_checks`, `open_findings` at the threshold, `compliant`, `has_config`, site/role/platform/tenant; `?q=`, `?compliant=`, `?has_config=`, `?score_min=`, `?score_max=`, `?ordering=score\|name\|failing_checks\|open_findings`, `?limit=` (≤ 500), `?offset=` |
+| `/compliance/config-coverage/` | GET | Devices with a configuration, `by_device_type` split, missing devices and reasons, families, sources |
+| `/compliance/posture/` | GET | Pass/fail, check count and `failing_devices` by hardening plane and by framework (CIS, STIG, NSA, PCI DSS, NIST 800-53), plus configuration-vs-NetBox mismatches with `parity.by_check` |
 | `/compliance/distribution/` | GET | Histogram of device compliance scores |
 | `/compliance/worst-performers/?limit=N` | GET | Lowest-scoring devices |
 | `/checks/` | GET | Catalog of every built-in check (filter by `engine`, `layer`, `group`, `category`, `family`) |
@@ -473,6 +480,8 @@ All endpoints under `/api/plugins/validation/`.
 - Result semantics: `warning` counts as passed, `skip` is excluded from scores, fleet-scoped checks yield one result per run.
 - Packs: 4 new starter packs + Intended Config Baseline (renamed, slug `config-analysis`); 3 new framework packs (CIS, DISA STIG, NSA); regulatory packs rebuilt (528 framework rules).
 - Plugin setting `platform_families` maps platform slugs to configuration families.
+- Dashboard drill-down API (2026-11): `GET /compliance/devices/`; `devices_compliant` / `devices_noncompliant` / `compliance_threshold` on `compliance/summary/` (plugin setting `compliance_severity_threshold`, default `high`); `plane`, `framework`, `parity`, `platform_id`, `tenant_id` filters on findings and results; `devices` per cell in `findings/matrix/`; `group_by=tenant` plus `devices_passing` / `devices_failing` and worst-first ordering in `compliance/breakdown/`; `by_device_type` in `config-coverage/`; `failing_devices` and `parity.by_check` in `posture/`. Every analytics endpoint accepts `site_id`, `role_id`, `platform_id`, `tenant_id`.
+- Config source `collected`: a policy evaluates the running configuration held by NetBox Config Management (latest revision per device); a new revision triggers a single-device run (trigger `collected`).
 
 ### Plugin 1.14.x (2026-09 – 2026-10)
 

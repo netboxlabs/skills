@@ -203,8 +203,18 @@ curl "$NETBOX_URL/api/plugins/validation/results/?status=fail&device_id=10" \
 curl "$NETBOX_URL/api/plugins/validation/results/?run_id=1&check_name=ssh_version_2" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
 
-# Findings: filter by severity, status, run, category, site, role; latest=true for current findings only
+# Findings: filter by severity, status, run, category, site, role, platform, tenant; latest=true for current findings only
 curl "$NETBOX_URL/api/plugins/validation/findings/?latest=true&severity=critical&status=open" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+# Configuration compliance slices: a hardening plane, a framework, or the configuration-vs-NetBox parity checks
+curl "$NETBOX_URL/api/plugins/validation/findings/?latest=true&status=open&plane=management" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+curl "$NETBOX_URL/api/plugins/validation/findings/?latest=true&status=open&framework=stig" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+curl "$NETBOX_URL/api/plugins/validation/findings/?latest=true&status=open&parity=true" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+# The same plane / framework / parity / platform_id / tenant_id filters work on results
+curl "$NETBOX_URL/api/plugins/validation/results/?status=fail&plane=management&tenant_id=3" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
 
 # Update finding status
@@ -217,6 +227,9 @@ curl -X POST "$NETBOX_URL/api/plugins/validation/findings/bulk-update-status/" \
   -H "Authorization: Bearer $NETBOX_TOKEN" -H "Content-Type: application/json" \
   -d '{"ids": [42, 43, 44], "status": "acknowledged"}'
 curl "$NETBOX_URL/api/plugins/validation/findings/summary/?status=open" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+# Category x severity cells for open findings from the current runs: count and distinct devices per cell
+curl "$NETBOX_URL/api/plugins/validation/findings/matrix/?site_id=4" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
 ```
 
@@ -232,14 +245,30 @@ curl "$NETBOX_URL/api/plugins/validation/compliance/?device_id=10&ordering=-meas
 curl "$NETBOX_URL/api/plugins/validation/compliance/?policy_id=1" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
 
-# Fleet analytics (current state: latest completed run per active policy; inline evaluations never count)
+# Fleet analytics (current state: latest completed run per active policy; inline evaluations never count).
+# Every endpoint below takes the same scope: site_id, role_id, platform_id, tenant_id.
 curl "$NETBOX_URL/api/plugins/validation/compliance/summary/?target=80" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
+# -> fleet_score, devices_compliant / devices_noncompliant / compliance_threshold ("high": no open
+#    critical or high finding), findings_by_severity, policies_below_target
 curl "$NETBOX_URL/api/plugins/validation/compliance/trend/?days=30" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
-curl "$NETBOX_URL/api/plugins/validation/compliance/breakdown/?group_by=platform" \
+curl "$NETBOX_URL/api/plugins/validation/compliance/breakdown/?group_by=tenant" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
-# Configuration compliance: coverage, hardening/framework posture, source-of-truth drift
+# -> worst group first; each row has avg_score, device_count, devices_passing, devices_failing (vs target)
+
+# Per-device list behind the dashboard: score, failing_checks, open_findings (at the threshold), compliant, has_config
+curl "$NETBOX_URL/api/plugins/validation/compliance/devices/?compliant=false&ordering=score&limit=50" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+curl "$NETBOX_URL/api/plugins/validation/compliance/devices/?has_config=false&site_id=4" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+curl "$NETBOX_URL/api/plugins/validation/compliance/devices/?score_min=30&score_max=39.99&q=rtr&ordering=-failing_checks&offset=50" \
+  -H "Authorization: Bearer $NETBOX_TOKEN"
+# -> {"count", "limit", "offset", "compliance_threshold", "results": [...]}; limit defaults to 50, max 500
+
+# Configuration compliance: coverage (with by_device_type), hardening/framework posture
+# (passed, failed, controls, pass_rate, failing_devices per row), configuration-vs-NetBox mismatches
+# (parity.devices_with_drift, parity.failing_checks, parity.by_check[{check_name, label, count}])
 curl "$NETBOX_URL/api/plugins/validation/compliance/config-coverage/" \
   -H "Authorization: Bearer $NETBOX_TOKEN"
 curl "$NETBOX_URL/api/plugins/validation/compliance/posture/" \
