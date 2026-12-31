@@ -39,7 +39,7 @@ curl -s -H "Authorization: Bearer $NETBOX_TOKEN" \
 
 - A paginated list (possibly empty) → feature enabled, **v0.3+** (`assets/` exists).
 - **404** on `assets/` but **200** on `boms/` → a 0.2.x install; the `bom-objects/` endpoint and `spare_item` field in this skill's predecessor apply, and nothing below about allocations, archiving, or connector fields exists.
-- **404** on `boms/` too → feature not enabled. **403** → token lacks asset-lifecycle object permissions.
+- **404** on `boms/` too → feature not enabled. **403** → read the response `detail`: `Invalid v2 token` means the token itself is incorrect, was deleted, or belongs to another instance — verify or replace the token; check asset-lifecycle object permissions only if the error is a permissions error (see [Error Handling](../netbox-api-integration/references/rest-api-patterns.md#error-handling)).
 
 ---
 

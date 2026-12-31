@@ -36,7 +36,7 @@ Before writing integration code, confirm your NetBox instance is reachable and y
 curl -s -H "Authorization: Bearer $NETBOX_TOKEN" "$NETBOX_URL/api/status/" | python -m json.tool
 ```
 
-You should see a JSON response with `netbox-version`. If you get 403, your token lacks permissions. If connection refused, check the URL.
+You should see a JSON response with `netbox-version`. If you get 403, read the response `detail`. `Invalid v2 token` means the token itself is incorrect, was deleted, or belongs to another instance — verify the token and URL, or create a new token; it is not a permissions problem. See [Error Handling](references/rest-api-patterns.md#error-handling) for other 403 errors. If connection refused, check the URL.
 
 ---
 

@@ -187,4 +187,4 @@ def debug_graphql(netbox_url, token, query):
 3. **Slow search?** → Replace `?q=` with specific filters
 4. **GraphQL timeout?** → Check pagination, depth, fan-out
 5. **401 errors?** → Check token format (v1 `Token` vs v2 `Bearer`)
-6. **403 errors?** → Check permissions, IP restrictions
+6. **403 errors?** → Read the response `detail`: `Invalid v2 token` → verify or replace the token; otherwise check permissions, IP restrictions

@@ -13,7 +13,7 @@ license: Apache-2.0
 
 The **Platform MCP Server** is a hosted Model Context Protocol server (on NetBox Cloud) that puts a NetBox instance behind an MCP tool surface so an agent can read and modify NetBox data. It is distinct from the open-source [`netboxlabs/netbox-mcp-server`](https://github.com/netboxlabs/netbox-mcp-server) (v1.2.2, 2026-10-08 — dependency/security bumps only; 1.2.1 added optional bearer-token auth on its HTTP transport; rejects `__in` lookups in favor of list values — the same rule as below): the platform server adds **Code Mode**, per-user auth, dynamic plugin/model detection, and first-party product integrations (Assurance, Discovery).
 
-> **Your knowledge of this server may be outdated.** It is Public Preview; tool inventories, helper signatures, and available namespaces are generated live per deployment and evolve. Always discover the real surface (schema search / tool list) before acting — never assume an object type, endpoint, or helper exists.
+> **Your knowledge of this server may be outdated.** It is generally available, and its tool inventories, helper signatures, and available namespaces are generated live per deployment and evolve. Always discover the real surface (schema search / tool list) before acting — never assume an object type, endpoint, or helper exists.
 
 ## Retrieval Sources
 
@@ -29,7 +29,7 @@ The **Platform MCP Server** is a hosted Model Context Protocol server (on NetBox
 - **Transport:** MCP over **streamable HTTP** (no stdio — it is a networked, hosted server, not a local subprocess).
 - **Auth:** `Authorization: Bearer nbt_<token>` — a **NetBox v2 API token** (prefix `nbt_`, available on NetBox 4.5+). With per-user auth, your own token's NetBox RBAC applies to every call.
 - **Connection options** (query parameters on the endpoint URL, strict lowercase): `?mode=discrete|code|both` picks the tool surface for that connection (`discrete` on every plan; `code`/`both` need a plan with Code Mode) and `?read_only=true` restricts the connection to queries on any plan. Omit both for your plan's defaults; asking for something your plan lacks fails the connection with HTTP 400. An instance can be locked read-only by NetBox Labs support (then `read_only=false` is rejected).
-- Customers enable the server on their instance via NetBox Labs support.
+- The server is generally available and enabled by default on every NetBox Cloud instance, on every plan. Create an API token and connect; no enablement by NetBox Labs support is needed. NetBox Enterprise support is planned for a future release. See the [Platform MCP docs](https://netboxlabs.com/docs/platform-mcp/).
 
 Any MCP-over-streamable-HTTP client works (Claude Code/Desktop, Cursor, VS Code, ChatGPT Developer Mode). The docs page has copy-paste client configs.
 

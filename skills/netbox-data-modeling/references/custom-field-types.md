@@ -38,6 +38,14 @@ Custom field data is nested under `custom_fields` in the object payload:
 }
 ```
 
+### Updating or Clearing Custom Fields
+
+A REST update, including PATCH, merges `custom_fields` into the existing values. Keys you leave out keep their values, and `"custom_fields": {}` clears nothing. To clear an optional custom field, send that key explicitly as `null`:
+
+```json
+{"custom_fields": {"cost_center": null}}
+```
+
 ### Reading Selection Values (4.7+)
 
 Selection and multi-selection values are returned as `{value, label}` objects in REST and GraphQL, matching NetBox's built-in choice fields. Write the raw value, read `.value`:

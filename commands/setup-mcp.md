@@ -60,7 +60,7 @@ After adding, test with:
 
 Use the NetBox Labs Platform MCP Server — the commercial MCP server with full CRUD access, branching support, and enterprise auth.
 
-**Status:** Coming soon. Contact NetBox Labs for early access.
+**Status:** Generally available and enabled by default on every NetBox Cloud instance. Create an API token and connect; no enablement by support is needed. See the [Platform MCP docs](https://netboxlabs.com/docs/platform-mcp/).
 
 ### What it provides
 
