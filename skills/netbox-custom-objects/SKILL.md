@@ -28,7 +28,7 @@ license: Apache-2.0
 ## FIRST: Verify Connectivity and Version
 
 ```bash
-# Plugin installed? (404 = not installed; 403 = token lacks custom_objects permissions)
+# Plugin installed? (404 = not installed; 403 = check response detail: Invalid v2 token -> verify or replace the token; permissions error -> check custom_objects permissions)
 curl -s -H "Authorization: Bearer $NETBOX_TOKEN" "$NETBOX_URL/api/plugins/custom-objects/custom-object-types/" | python -m json.tool
 
 # Which plugin version? (core /api/status/ lists installed plugins and versions)

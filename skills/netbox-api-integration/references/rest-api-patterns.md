@@ -193,6 +193,8 @@ def get_all_cursor(api_url, endpoint, headers, limit=1000):
 
 Use for: dropdowns, autocomplete, existence checks, relationship validation.
 
+**Any non-empty value of `brief` turns brief mode on**, including `?brief=false` and `?brief=0`. NetBox does not parse it as a boolean. Omit `brief` to get the full object. Non-empty `?fields=` or `?omit=` takes precedence over `brief`, in that order.
+
 ## Field Selection
 
 `?fields=field1,field2,nested.field` for fine-grained control:
@@ -202,7 +204,7 @@ requests.get(f"{API_URL}/dcim/devices/?fields=id,name,status,site.name,primary_i
     headers=headers)
 ```
 
-Use `?fields=` when you need specific non-brief fields. Use `?brief=True` for simple dropdowns.
+`?fields=` is an allow-list: include `custom_fields` (for example `?fields=id,name,custom_fields`) to return custom fields. Use `?fields=` when you need specific non-brief fields. Use `?brief=True` for simple dropdowns.
 
 ## Excluding Fields
 
@@ -359,7 +361,7 @@ headers["X-Request-ID"] = str(uuid.uuid4())
 | 204 | No Content (DELETE) | Success |
 | 400 | Validation error | Fix input — response body has field-level errors (per-object `errors` list for bulk on 4.7+) |
 | 401 | Unauthorized | Check token format and validity |
-| 403 | Forbidden | Check permissions, IP restrictions |
+| 403 | Authentication or permission error | Read the response `detail`. `Invalid v2 token` means the token itself is incorrect, was deleted, or belongs to another instance — verify the token and instance URL, or create a new token; do not change permissions. Other authentication errors (`Invalid authorization header…`, `Token disabled`, `Token expired`) also concern the token or header. For a permissions error, check permissions; for an IP restriction, check the token's allowed IPs |
 | 404 | Not Found | Check endpoint/ID |
 | 409 | Conflict (bulk delete blocked by dependent objects; branch sync/merge conflicts) | Remove dependents or resolve conflicts, then retry |
 | 412 | Precondition Failed (`If-Match` ETag mismatch, 4.6+) | Re-read object, reconcile, retry with new ETag |

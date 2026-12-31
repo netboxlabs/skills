@@ -31,7 +31,7 @@ Confirm the Branching plugin is installed and your token has access:
 curl -s -H "Authorization: Bearer $NETBOX_TOKEN" "$NETBOX_URL/api/plugins/branching/branches/" | python -m json.tool
 ```
 
-You should see a paginated list of branches (or empty results). If you get 404, the Branching plugin is not installed. If 403, your token lacks `netbox_branching` permissions.
+You should see a paginated list of branches (or empty results). If you get 404, the Branching plugin is not installed. If 403, read the response `detail`: `Invalid v2 token` means the token itself is incorrect, was deleted, or belongs to another instance — verify or replace the token; check `netbox_branching` permissions only if the error is a permissions error (see [Error Handling](../netbox-api-integration/references/rest-api-patterns.md#error-handling)).
 
 ---
 

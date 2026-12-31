@@ -72,7 +72,7 @@ npx skills add netboxlabs/skills
 | Server | Access | Status | Link |
 |--------|--------|--------|------|
 | `netbox-mcp-server` | Read-only (OSS) | Available | [GitHub](https://github.com/netboxlabs/netbox-mcp-server) |
-| NetBox Labs Platform MCP Server | Full CRUD (Commercial) | Public Preview | [Skill](skills/netboxlabs-platform-mcp/) |
+| NetBox Labs Platform MCP Server | Full CRUD (Commercial) | Generally available on NetBox Cloud | [Skill](skills/netboxlabs-platform-mcp/) |
 
 Run `/setup-mcp` to configure MCP server access for your agent.
 

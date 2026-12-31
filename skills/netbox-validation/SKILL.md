@@ -33,7 +33,7 @@ curl -s -H "Authorization: Bearer $NETBOX_TOKEN" \
   "$NETBOX_URL/api/plugins/validation/policies/" | python -m json.tool
 ```
 
-You should see a paginated list of policies (or empty results). If you get 404, the Validation plugin is not installed. If 403, your token lacks validation permissions.
+You should see a paginated list of policies (or empty results). If you get 404, the Validation plugin is not installed. If 403, read the response `detail`: `Invalid v2 token` means the token itself is incorrect, was deleted, or belongs to another instance — verify or replace the token; check validation permissions only if the error is a permissions error (see [Error Handling](../netbox-api-integration/references/rest-api-patterns.md#error-handling)).
 
 ---
 

@@ -237,6 +237,8 @@ query {
 
 `custom_fields` resolves as a JSON scalar — request it as a leaf field with no sub-selection.
 
+**GraphQL returns object and multi-object custom fields as bare IDs.** An object field is an ID such as `23` and a multi-object field is a list such as `[2, 4, 12]`, whereas REST returns nested objects. Resolve the IDs with a second query when you need names or other details.
+
 > **NetBox 4.7+**: selection and multi-selection values inside it are `{"value": ..., "label": ...}` objects (a list of them for multi-select), matching REST. Read `custom_fields["environment"]["value"]`; on 4.5–4.6 the same key is the bare string. Unwrap defensively when one client spans both lines.
 
 ## The Query Optimizer

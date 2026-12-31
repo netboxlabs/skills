@@ -29,7 +29,7 @@ Confirm the Changes plugin is installed:
 curl -s -H "Authorization: Bearer $NETBOX_TOKEN" "$NETBOX_URL/api/plugins/changes/change-requests/" | python -m json.tool
 ```
 
-If you get 404, the `netbox_changes` plugin is not installed. If 403, your token lacks permissions.
+If you get 404, the `netbox_changes` plugin is not installed. If 403, read the response `detail`: `Invalid v2 token` means the token itself is incorrect, was deleted, or belongs to another instance — verify or replace the token; otherwise see [Error Handling](../netbox-api-integration/references/rest-api-patterns.md#error-handling) to distinguish other authentication errors from missing permissions.
 
 ---
 
